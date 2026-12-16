@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>rtl-css-kit demo</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 960px; padding: 0 1rem; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+  textarea, pre { width: 100%; min-height: 260px; box-sizing: border-box;
+    font-family: ui-monospace, monospace; font-size: 14px; padding: 0.75rem;
+    border: 1px solid #ccc; border-radius: 8px; }
+  pre { background: #f6f8fa; overflow: auto; white-space: pre-wrap; }
+  li { margin: 0.25rem 0; }
+  .ok { color: #1a7f37; }
+</style>
+</head>
+<body>
+<h1>rtl-css-kit demo</h1>
+<p>Paste physical CSS on the left; see the logical-property conversion
+and the RTL audit on the right. Serve this folder with any static
+server (e.g. <code>npx serve .</code>) so the ES module import works.</p>
+
+<div class="grid">
+  <div>
+    <h2>Input CSS</h2>
+    <textarea id="input">.card {
+  margin-left: 1rem;
+  padding: 0.5rem 1rem 0.5rem 2rem;
+  border-left: 3px solid teal;
+  border-top-left-radius: 8px;
+  text-align: left;
+  float: right;
+}</textarea>
+  </div>
+  <div>
+    <h2>Logical CSS</h2>
+    <pre id="output"></pre>
+  </div>
+</div>
+
+<h2>RTL audit</h2>
+<ul id="audit"></ul>
+
+<script type="module">
+  import { toLogicalCss, auditRtlCss } from "../src/index.js";
+
+  const input = document.getElementById("input");
+  const output = document.getElementById("output");
+  const audit = document.getElementById("audit");
+
+  function render() {
+    output.textContent = toLogicalCss(input.value);
+    const issues = auditRtlCss(input.value);
+    audit.innerHTML = issues.length
+      ? issues.map((i) =>
+          `<li>Line ${i.line}: <code>${i.property}: ${i.value}</code> — ${i.suggestion}</li>`,
+        ).join("")
+      : '<li class="ok">No RTL issues found.</li>';
+  }
+  input.addEventListener("input", render);
+  render();
+</script>
+</body>
+</html>
