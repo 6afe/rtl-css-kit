@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0
+
+- **Renamed:** `rtl-css-kit` is now **ittijah** (اتجاه,
+  "direction"). Install/import `ittijah`; the `ittijah` CLI is
+  new and the old `rtl-css-kit` command remains as an alias. The
+  GitHub repository keeps its original name.
+- New: `toLogicalTailwind` (physical Tailwind classes to logical
+  ones, variants/negatives/arbitrary values preserved),
+  `toLogicalStyle` and `flipStyle` for React/CSS-in-JS style
+  objects, and `physicalToLogicalProperty`.
+- CLI: new `tailwind` command.
+
 ## 1.1.0
 
 - `scroll-margin-left/right` and `scroll-padding-left/right` now

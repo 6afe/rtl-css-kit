@@ -38,5 +38,5 @@ test("CLI --help exits 0, --version prints", () => {
   const bin = new URL("../bin/rtl-css-kit.js", import.meta.url).pathname;
   execFileSync(process.execPath, [bin, "--help"], { encoding: "utf8" });
   const out = execFileSync(process.execPath, [bin, "--version"], { encoding: "utf8" });
-  assert.equal(out.trim(), "1.1.0");
+  assert.equal(out.trim(), "1.2.0");
 });

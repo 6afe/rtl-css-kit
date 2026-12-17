@@ -1,31 +1,35 @@
 #!/usr/bin/env node
 /**
- * rtl-css-kit CLI
+ * ittijah CLI
  *
- *   rtl-css-kit convert styles.css > styles.logical.css
- *   rtl-css-kit audit styles.css        (exit 1 when issues are found)
- *   rtl-css-kit flip styles.css > styles.rtl.css
- *   cat styles.css | rtl-css-kit convert -
+ *   ittijah convert styles.css > styles.logical.css
+ *   ittijah audit styles.css        (exit 1 when issues are found)
+ *   ittijah flip styles.css > styles.rtl.css
+ *   cat styles.css | ittijah convert -
  */
 import { readFileSync } from "node:fs";
-import { toLogicalCss, auditRtlCss, flipCss } from "../src/index.js";
+import { toLogicalCss, auditRtlCss, flipCss, toLogicalTailwind } from "../src/index.js";
 
 const [command, file] = process.argv.slice(2);
 if (command === "--version" || command === "-v") {
-  console.log("1.1.0");
+  console.log("1.2.0");
   process.exit(0);
 }
-const COMMANDS = ["convert", "audit", "flip"];
+const COMMANDS = ["convert", "audit", "flip", "tailwind"];
 
 if (!command || command === "--help" || command === "-h" || !COMMANDS.includes(command)) {
-  console.log(`rtl-css-kit — physical CSS to logical properties, RTL audit, mirroring
+  console.log(`ittijah — physical CSS to logical properties, RTL audit, mirroring
 
-Usage: rtl-css-kit <convert|audit|flip> <file|->
-       cat styles.css | rtl-css-kit convert -
+Usage: ittijah <convert|audit|flip|tailwind> <file|->
+       cat styles.css | ittijah convert -
 
   convert   Rewrite physical properties to logical equivalents
   audit     Report RTL-breaking physical properties (exit 1 if found)
-  flip      Mirror left<->right for a manual RTL stylesheet`);
+  flip      Mirror left<->right for a manual RTL stylesheet
+  tailwind  Convert physical Tailwind classes to logical ones
+            (input is a whitespace-separated class list)
+
+Formerly rtl-css-kit; the old command name still works as an alias.`);
   process.exit(command && command !== "--help" && command !== "-h" && !COMMANDS.includes(command) ? 1 : 0);
 }
 
@@ -36,12 +40,14 @@ if (!file || file === "-") {
   try {
     css = readFileSync(file, "utf8");
   } catch (error) {
-    console.error(`rtl-css-kit: cannot read ${file}: ${error.message}`);
+    console.error(`ittijah: cannot read ${file}: ${error.message}`);
     process.exit(2);
   }
 }
 
-if (command === "convert") {
+if (command === "tailwind") {
+  console.log(toLogicalTailwind(css));
+} else if (command === "convert") {
   process.stdout.write(toLogicalCss(css));
 } else if (command === "flip") {
   process.stdout.write(flipCss(css));

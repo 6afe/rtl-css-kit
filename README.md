@@ -1,4 +1,10 @@
-# rtl-css-kit
+# 🧭 ittijah
+
+> **ittijah** (اتجاه — "direction", the thing logical CSS follows)
+> is the new name of **rtl-css-kit**. Same library, sharper name:
+> install `ittijah` instead of `rtl-css-kit`, and import from
+> `"ittijah"`. The old `rtl-css-kit` CLI command still works as
+> an alias.
 
 Dependency-free CSS tools for RTL and i18n: convert physical properties
 to logical properties, audit a stylesheet for RTL problems, and mirror
@@ -11,7 +17,7 @@ one stylesheet serves both LTR and RTL locales — no flipped copy.
 ## Install
 
 ```bash
-npm install rtl-css-kit
+npm install ittijah
 ```
 
 ## Before / after
@@ -43,7 +49,7 @@ npm install rtl-css-kit
 
 ```js
 import { toLogicalCss, auditRtlCss, flipCss, cssDirectionForLocale }
-  from "rtl-css-kit";
+  from "ittijah";
 
 const css = ".card { margin-left: 1rem; text-align: left; }";
 toLogicalCss(css);   // physical -> logical (LTR-authored input)
@@ -66,17 +72,24 @@ Strings, comments and `url(...)` values are never rewritten.
 | `LOGICAL_MAP` | The physical → logical property map |
 | `convertDeclaration(prop, value)` | Convert one CSS-in-JS declaration to logical form |
 | `cssDirectionForLocale(locale)` | `"rtl"` / `"ltr"` via `Intl.Locale` with a language fallback |
+| `toLogicalTailwind(classes)` | Physical Tailwind classes → logical: `ml-4 text-left md:pr-2` → `ms-4 text-start md:pe-2` (string or array) |
+| `toLogicalStyle(style)` | React/CSS-in-JS style object → logical properties (`marginLeft` → `marginInlineStart`) |
+| `flipStyle(style)` | Mirror a style object left ↔ right |
+| `physicalToLogicalProperty(prop)` | One property, kebab or camelCase, or `null` when not physical |
 
 Conversion assumes the input was authored for LTR (`left` = inline-start).
 
 ## CLI
 
 ```bash
-npx rtl-css-kit convert styles.css > styles.logical.css
-npx rtl-css-kit audit styles.css     # exit code 1 when issues are found
-npx rtl-css-kit flip styles.css > styles.rtl.css
-cat styles.css | npx rtl-css-kit convert -
+npx ittijah convert styles.css > styles.logical.css
+npx ittijah audit styles.css     # exit code 1 when issues are found
+npx ittijah flip styles.css > styles.rtl.css
+cat styles.css | npx ittijah convert -
+echo "ml-4 text-left" | npx ittijah tailwind -
 ```
+
+The former `rtl-css-kit` command name is kept as an alias.
 
 ## Demo
 
@@ -93,9 +106,15 @@ npm test   # node --test, no dependencies to install
 
 [MIT](LICENSE)
 
-## What's new in 1.1.0
+## What's new in 1.2.0
 
-`scroll-margin-*`/`scroll-padding-*` convert to logical properties,
-`convertDeclaration("margin-left", "1rem")` converts single
-CSS-in-JS declarations, and the audit also flags `translate(...)`
-offsets, hard-coded `direction`, and shadow horizontal offsets.
+**Renamed:** `rtl-css-kit` is now **ittijah** (اتجاه,
+"direction"). Update your install/import to `ittijah`; the
+`ittijah` CLI is new, with `rtl-css-kit` kept as a command alias.
+
+New: `toLogicalTailwind()` converts physical Tailwind classes to
+logical ones (`ml-4` → `ms-4`, `text-left` → `text-start`,
+variants/negatives/arbitrary values preserved; `rtl:`/`ltr:`
+classes untouched), `toLogicalStyle()` / `flipStyle()` do the
+same for React style objects, and `physicalToLogicalProperty()`
+maps a single property. CLI: new `tailwind` command.

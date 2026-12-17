@@ -1,5 +1,5 @@
 /**
- * rtl-css-kit
+ * ittijah (formerly rtl-css-kit)
  * Convert physical CSS to logical properties for RTL/i18n, audit CSS
  * for RTL problems, and mirror stylesheets when you really need to.
  * Zero dependencies.
@@ -438,6 +438,217 @@ export function cssDirectionForLocale(locale) {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* Tailwind physical -> logical utilities                              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Tailwind utility prefixes that have logical equivalents
+ * (Tailwind v3.3+ / v4): ml-4 -> ms-4, left-0 -> start-0, …
+ * Exact utilities (text-left, float-right, rounded-tl-lg, …) are
+ * handled by toLogicalTailwind as well.
+ */
+export const TAILWIND_LOGICAL_PREFIXES = Object.freeze({
+  ml: "ms",
+  mr: "me",
+  pl: "ps",
+  pr: "pe",
+  left: "start",
+  right: "end",
+  "scroll-ml": "scroll-ms",
+  "scroll-mr": "scroll-me",
+  "scroll-pl": "scroll-ps",
+  "scroll-pr": "scroll-pe",
+});
+
+const TAILWIND_EXACT = {
+  "text-left": "text-start",
+  "text-right": "text-end",
+  "float-left": "float-start",
+  "float-right": "float-end",
+  "clear-left": "clear-start",
+  "clear-right": "clear-end",
+};
+
+// rounded-tl / rounded-tl-lg / rounded-l-full -> rounded-ss(-lg) / rounded-s
+const TAILWIND_ROUNDED = {
+  tl: "ss", tr: "se", bl: "es", br: "ee", l: "s", r: "e",
+};
+
+function convertTailwindUtility(utility) {
+  // Important modifier: v3 prefix "!ml-4" / "!-ml-4", v4 suffix "ml-4!"
+  let prefix = "";
+  let suffix = "";
+  let body = utility;
+  if (body.endsWith("!")) { suffix = "!"; body = body.slice(0, -1); }
+  if (body.startsWith("!")) { prefix += "!"; body = body.slice(1); }
+  if (body.startsWith("-")) { prefix += "-"; body = body.slice(1); }
+  if (body.startsWith("!")) { prefix = `!${prefix}`; body = body.slice(1); }
+
+  if (TAILWIND_EXACT[body]) return prefix + TAILWIND_EXACT[body] + suffix;
+
+  const rounded = /^rounded-(tl|tr|bl|br|l|r)(-.+)?$/.exec(body);
+  if (rounded) {
+    return `${prefix}rounded-${TAILWIND_ROUNDED[rounded[1]]}${rounded[2] ?? ""}${suffix}`;
+  }
+
+  // border-l, border-r-2, border-l-[3px] (widths only; side colors
+  // are not a Tailwind utility, so leave anything else untouched)
+  const border = /^border-(l|r)(-(?:0|2|4|8|\[.*\]))?$/.exec(body);
+  if (border) {
+    return `${prefix}border-${border[1] === "l" ? "s" : "e"}${border[2] ?? ""}${suffix}`;
+  }
+
+  // Longest prefix first so scroll-ml wins over ml-style matches.
+  for (const from of Object.keys(TAILWIND_LOGICAL_PREFIXES).sort(
+    (a, b) => b.length - a.length,
+  )) {
+    if (body.startsWith(`${from}-`)) {
+      return prefix + TAILWIND_LOGICAL_PREFIXES[from] + body.slice(from.length) + suffix;
+    }
+  }
+  return utility;
+}
+
+function convertTailwindClass(cls) {
+  // Split variants (md:, hover:, rtl:, …) on top-level colons only,
+  // so arbitrary values like ml-[calc(1rem+2px)] stay intact.
+  let depth = 0;
+  let lastColon = -1;
+  for (let i = 0; i < cls.length; i++) {
+    if (cls[i] === "[") depth++;
+    else if (cls[i] === "]") depth--;
+    else if (cls[i] === ":" && depth === 0) lastColon = i;
+  }
+  if (lastColon === -1) return convertTailwindUtility(cls);
+  // rtl:/ltr: variants already target a direction on purpose;
+  // converting them to logical utilities would change their meaning.
+  const variants = cls.slice(0, lastColon).split(":");
+  if (variants.includes("rtl") || variants.includes("ltr")) return cls;
+  return cls.slice(0, lastColon + 1) + convertTailwindUtility(cls.slice(lastColon + 1));
+}
+
+/**
+ * Convert physical Tailwind classes to logical ones, so one class
+ * list works in LTR and RTL (Tailwind v3.3+ / v4 logical utilities):
+ *   toLogicalTailwind("ml-4 text-left md:pr-2 -left-1 rounded-tl-lg")
+ *     -> "ms-4 text-start md:pe-2 -start-1 rounded-ss-lg"
+ * Accepts a class string or an array of class strings and returns
+ * the same shape. Variants, negative and important modifiers, and
+ * arbitrary values are preserved; unknown classes and rtl:/ltr:
+ * variant classes (already direction-specific) pass through.
+ * Note: space-x and divide-x utilities have no logical form — they still need
+ * rtl:space-x-reverse in Tailwind, so they are left unchanged.
+ */
+export function toLogicalTailwind(classes) {
+  if (Array.isArray(classes)) {
+    return classes.map((c) => toLogicalTailwind(assertString(c, "class")));
+  }
+  return assertString(classes, "classes")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(convertTailwindClass)
+    .join(" ");
+}
+
+/* ------------------------------------------------------------------ */
+/* React / CSS-in-JS style objects                                     */
+/* ------------------------------------------------------------------ */
+
+const camelToKebab = (s) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+const kebabToCamel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+
+/**
+ * Logical equivalent of a physical CSS property, or null when the
+ * property is not physical. Accepts kebab-case or camelCase and
+ * answers in the same casing:
+ *   physicalToLogicalProperty("margin-left")  -> "margin-inline-start"
+ *   physicalToLogicalProperty("marginLeft")   -> "marginInlineStart"
+ *   physicalToLogicalProperty("color")        -> null
+ */
+export function physicalToLogicalProperty(prop) {
+  const raw = assertString(prop, "prop").trim();
+  const kebab = camelToKebab(raw).toLowerCase();
+  const logical = LOGICAL_MAP[kebab];
+  if (!logical) return null;
+  // Kebab-case in (or a bare lowercase word like "left") -> kebab
+  // out; camelCase in (has an uppercase letter) -> camelCase out.
+  return raw.includes("-") || raw === raw.toLowerCase()
+    ? logical
+    : kebabToCamel(logical);
+}
+
+function assertStyleObject(style) {
+  if (!style || typeof style !== "object" || Array.isArray(style)) {
+    throw new TypeError("style must be an object");
+  }
+  return style;
+}
+
+/**
+ * Convert a React / CSS-in-JS style object to logical properties:
+ *   toLogicalStyle({ marginLeft: 8, textAlign: "left",
+ *                    padding: "0 1rem 0 2rem" })
+ *     -> { marginInlineStart: 8, textAlign: "start",
+ *          paddingBlock: "0", paddingInline: "2rem 1rem" }
+ * Kebab-case keys stay kebab-case, camelCase stays camelCase.
+ * Numbers and direction-neutral declarations pass through; custom
+ * properties (--*) are never touched. Input is not mutated.
+ */
+export function toLogicalStyle(style) {
+  assertStyleObject(style);
+  const out = {};
+  for (const [key, value] of Object.entries(style)) {
+    if (key.startsWith("--") || value === null || value === undefined) {
+      out[key] = value;
+      continue;
+    }
+    const logical = physicalToLogicalProperty(key);
+    if (logical) {
+      out[key.includes("-") ? logical : kebabToCamel(logical)] = value;
+      continue;
+    }
+    const kebab = camelToKebab(key).toLowerCase();
+    if (typeof value === "string" && (VALUE_MAP[kebab] || SHORTHAND_LOGICAL[kebab] || kebab === "border-radius")) {
+      const converted = convertDeclaration(kebab, value);
+      for (const [k, v] of Object.entries(converted)) {
+        out[key.includes("-") ? k : kebabToCamel(k)] = v;
+      }
+      continue;
+    }
+    out[key] = value;
+  }
+  return out;
+}
+
+/**
+ * Mirror a React / CSS-in-JS style object left <-> right, for the
+ * rare component that must be flipped manually instead of using
+ * logical properties:
+ *   flipStyle({ marginLeft: 8, textAlign: "left", left: 0 })
+ *     -> { marginRight: 8, textAlign: "right", right: 0 }
+ * Also mirrors inline-start/end, 4-value shorthands, border-radius
+ * corners and translateX. Input is not mutated.
+ */
+export function flipStyle(style) {
+  assertStyleObject(style);
+  const out = {};
+  for (const [key, value] of Object.entries(style)) {
+    if (key.startsWith("--") || value === null || value === undefined) {
+      out[key] = value;
+      continue;
+    }
+    const kebab = camelToKebab(key).toLowerCase();
+    const flipped = flipCss(`${kebab}: ${value};`);
+    const colon = flipped.indexOf(":");
+    const flippedKey = flipped.slice(0, colon).trim();
+    const flippedValue = flipped.slice(colon + 1).trim().replace(/;$/, "");
+    out[key.includes("-") ? flippedKey : kebabToCamel(flippedKey)] =
+      typeof value === "number" ? value : flippedValue;
+  }
+  return out;
+}
+
 export default {
   LOGICAL_MAP,
   toLogicalCss,
@@ -446,4 +657,9 @@ export default {
   isLogicalProperty,
   cssDirectionForLocale,
   convertDeclaration,
+  TAILWIND_LOGICAL_PREFIXES,
+  toLogicalTailwind,
+  physicalToLogicalProperty,
+  toLogicalStyle,
+  flipStyle,
 };

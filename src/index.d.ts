@@ -20,7 +20,17 @@ export declare function isLogicalProperty(prop: string): boolean;
 
 export declare function cssDirectionForLocale(locale: string): "rtl" | "ltr";
 
-declare const rtlCssKit: {
+export declare const TAILWIND_LOGICAL_PREFIXES: Readonly<Record<string, string>>;
+export declare function toLogicalTailwind(classes: string): string;
+export declare function toLogicalTailwind(classes: string[]): string[];
+
+export declare function physicalToLogicalProperty(prop: string): string | null;
+
+export type StyleObject = Record<string, string | number | null | undefined>;
+export declare function toLogicalStyle(style: StyleObject): StyleObject;
+export declare function flipStyle(style: StyleObject): StyleObject;
+
+declare const ittijah: {
   LOGICAL_MAP: typeof LOGICAL_MAP;
   toLogicalCss: typeof toLogicalCss;
   auditRtlCss: typeof auditRtlCss;
@@ -28,5 +38,10 @@ declare const rtlCssKit: {
   isLogicalProperty: typeof isLogicalProperty;
   cssDirectionForLocale: typeof cssDirectionForLocale;
   convertDeclaration: typeof convertDeclaration;
+  TAILWIND_LOGICAL_PREFIXES: typeof TAILWIND_LOGICAL_PREFIXES;
+  toLogicalTailwind: typeof toLogicalTailwind;
+  physicalToLogicalProperty: typeof physicalToLogicalProperty;
+  toLogicalStyle: typeof toLogicalStyle;
+  flipStyle: typeof flipStyle;
 };
-export default rtlCssKit;
+export default ittijah;

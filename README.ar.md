@@ -1,4 +1,9 @@
-# rtl-css-kit
+# 🧭 ittijah
+
+> **ittijah** (اتجاه — وهو ما تتبعه خصائص CSS المنطقية) هو الاسم
+> الجديد لمكتبة **rtl-css-kit** — نفس المكتبة باسم أوضح: ثبّت
+> `ittijah` بدل `rtl-css-kit` واستورد من `"ittijah"`. أمر
+> `rtl-css-kit` القديم ما زال يعمل كاسم بديل في سطر الأوامر.
 
 أدوات CSS بدون أي اعتماديات لدعم الاتجاه من اليمين لليسار (RTL)
 والتدويل: تحويل الخصائص الفيزيائية إلى خصائص منطقية، وفحص ملفات
@@ -11,14 +16,14 @@ CSS بحثًا عن مشاكل RTL، وعكس الاتجاه يمين ↔ يسا
 ## التثبيت
 
 ```bash
-npm install rtl-css-kit
+npm install ittijah
 ```
 
 ## مثال
 
 ```js
 import { toLogicalCss, auditRtlCss, flipCss, cssDirectionForLocale }
-  from "rtl-css-kit";
+  from "ittijah";
 
 toLogicalCss(".card { margin-left: 1rem; text-align: left; }");
 // ".card { margin-inline-start: 1rem; text-align: start; }"
@@ -34,9 +39,10 @@ cssDirectionForLocale("ar-SA"); // "rtl"
 ## سطر الأوامر
 
 ```bash
-npx rtl-css-kit convert styles.css > styles.logical.css
-npx rtl-css-kit audit styles.css
-npx rtl-css-kit flip styles.css > styles.rtl.css
+npx ittijah convert styles.css > styles.logical.css
+npx ittijah audit styles.css
+npx ittijah flip styles.css > styles.rtl.css
+echo "ml-4 text-left" | npx ittijah tailwind -
 ```
 
 ## الترخيص

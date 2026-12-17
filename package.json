@@ -1,12 +1,13 @@
 {
   "author": "Mohammed Alshehri (6afe)",
   "bin": {
+    "ittijah": "./bin/rtl-css-kit.js",
     "rtl-css-kit": "./bin/rtl-css-kit.js"
   },
   "bugs": {
     "url": "https://github.com/6afe/rtl-css-kit/issues"
   },
-  "description": "Dependency-free CSS tools for RTL/i18n: convert physical properties to logical properties, audit stylesheets for RTL problems, and mirror CSS left/right. Includes a CLI.",
+  "description": "ittijah — dependency-free CSS tools for RTL/i18n and bidirectional layouts: convert physical properties to logical properties, audit stylesheets for RTL problems, mirror CSS left/right, convert Tailwind classes and React style objects. Includes a CLI. Formerly rtl-css-kit.",
   "engines": {
     "node": ">=18"
   },
@@ -21,7 +22,8 @@
     "bin",
     "README.md",
     "README.ar.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "homepage": "https://github.com/6afe/rtl-css-kit#readme",
   "keywords": [
@@ -32,11 +34,21 @@
     "arabic",
     "bidi",
     "css-flip",
-    "audit"
+    "audit",
+    "6afe",
+    "rtl-css-kit",
+    "bidi-css",
+    "tailwind",
+    "react",
+    "css-in-js",
+    "ittijah"
   ],
   "license": "MIT",
   "main": "./src/index.js",
-  "name": "rtl-css-kit",
+  "name": "ittijah",
+  "publishConfig": {
+    "access": "public"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/6afe/rtl-css-kit.git"
@@ -44,7 +56,8 @@
   "scripts": {
     "test": "node --test"
   },
+  "sideEffects": false,
   "type": "module",
   "types": "./src/index.d.ts",
-  "version": "1.1.0"
+  "version": "1.2.0"
 }

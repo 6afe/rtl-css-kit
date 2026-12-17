@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in rtl-css-kit!
+Thanks for your interest in ittijah (formerly rtl-css-kit)!
 
 ## Development
 
