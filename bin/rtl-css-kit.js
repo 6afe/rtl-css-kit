@@ -11,6 +11,10 @@ import { readFileSync } from "node:fs";
 import { toLogicalCss, auditRtlCss, flipCss } from "../src/index.js";
 
 const [command, file] = process.argv.slice(2);
+if (command === "--version" || command === "-v") {
+  console.log("1.1.0");
+  process.exit(0);
+}
 const COMMANDS = ["convert", "audit", "flip"];
 
 if (!command || command === "--help" || command === "-h" || !COMMANDS.includes(command)) {
@@ -22,7 +26,7 @@ Usage: rtl-css-kit <convert|audit|flip> <file|->
   convert   Rewrite physical properties to logical equivalents
   audit     Report RTL-breaking physical properties (exit 1 if found)
   flip      Mirror left<->right for a manual RTL stylesheet`);
-  process.exit(command && !COMMANDS.includes(command) ? 1 : 0);
+  process.exit(command && command !== "--help" && command !== "-h" && !COMMANDS.includes(command) ? 1 : 0);
 }
 
 let css;

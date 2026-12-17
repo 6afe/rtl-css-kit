@@ -11,6 +11,10 @@ export interface RtlIssue {
 export declare function auditRtlCss(cssText: string): RtlIssue[];
 
 export declare function flipCss(cssText: string): string;
+export declare function convertDeclaration(
+  property: string,
+  value: string,
+): Record<string, string>;
 
 export declare function isLogicalProperty(prop: string): boolean;
 
@@ -23,5 +27,6 @@ declare const rtlCssKit: {
   flipCss: typeof flipCss;
   isLogicalProperty: typeof isLogicalProperty;
   cssDirectionForLocale: typeof cssDirectionForLocale;
+  convertDeclaration: typeof convertDeclaration;
 };
 export default rtlCssKit;

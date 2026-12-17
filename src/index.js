@@ -25,6 +25,10 @@ export const LOGICAL_MAP = Object.freeze({
   "border-top-right-radius": "border-start-end-radius",
   "border-bottom-left-radius": "border-end-start-radius",
   "border-bottom-right-radius": "border-end-end-radius",
+  "scroll-margin-left": "scroll-margin-inline-start",
+  "scroll-margin-right": "scroll-margin-inline-end",
+  "scroll-padding-left": "scroll-padding-inline-start",
+  "scroll-padding-right": "scroll-padding-inline-end",
 });
 
 const VALUE_MAP = {
@@ -46,7 +50,13 @@ const LOGICAL_PROPERTIES = new Set([
   "min-inline-size", "max-inline-size", "min-block-size",
   "max-block-size", "border-start-start-radius",
   "border-start-end-radius", "border-end-start-radius",
-  "border-end-end-radius",
+  "border-end-end-radius", "scroll-margin-inline-start",
+  "scroll-margin-inline-end", "scroll-padding-inline-start",
+  "scroll-padding-inline-end", "scroll-margin-inline",
+  "scroll-margin-block", "scroll-padding-inline", "scroll-padding-block",
+  "border-inline-start-width", "border-inline-end-width",
+  "border-inline-start-style", "border-inline-end-style",
+  "border-inline-start-color", "border-inline-end-color",
 ]);
 
 function assertString(value, name = "cssText") {
@@ -249,13 +259,53 @@ export function auditRtlCss(cssText) {
       }
     } else if (
       property === "transform" &&
-      /translateX\(\s*-?[\d.]+(px|rem|em|%)\s*\)/i.test(value) &&
-      !/translateX\(\s*-?0(px|rem|em|%)?\s*\)/i.test(value)
+      (/translateX\(\s*-?[\d.]+(px|rem|em|%)\s*\)/i.test(value) ||
+        /translate\(\s*-?[\d.]+(px|rem|em|%)/i.test(value)) &&
+      !/translateX?\(\s*-?0(px|rem|em|%)?\s*[,)]/i.test(value)
     ) {
       report("translateX does not flip in RTL; check the sign under [dir=rtl]");
+    } else if (property === "direction" && /^(ltr|rtl)$/i.test(value)) {
+      report(`Hard-coded direction: ${value.toLowerCase()} overrides the document direction; prefer the dir attribute`);
+    } else if (
+      (property === "box-shadow" || property === "text-shadow") &&
+      /^(?:inset\s+)?-?[\d.]+(px|rem|em)\b/i.test(value) &&
+      !/^(?:inset\s+)?-?0(px|rem|em)?\b/i.test(value)
+    ) {
+      report(`${property} horizontal offset does not flip in RTL; check the sign under [dir=rtl]`);
     }
   }
   return issues;
+}
+
+/**
+ * Convert a single declaration (CSS-in-JS style) to logical form.
+ * Returns an object of one or more declarations, e.g.
+ * convertDeclaration("margin-left", "1rem")
+ *   -> { "margin-inline-start": "1rem" }
+ * convertDeclaration("margin", "0 1rem 0 2rem")
+ *   -> { "margin-block": "0", "margin-inline": "2rem 1rem" }
+ * Already-logical or direction-neutral declarations pass through.
+ */
+export function convertDeclaration(property, value) {
+  const prop = assertString(property, "property").trim().toLowerCase();
+  const raw = assertString(value, "value").trim();
+  const important = /!important\s*$/i.test(raw);
+  const clean = raw.replace(/\s*!important\s*$/i, "").trim();
+  const suffix = important ? " !important" : "";
+  if (LOGICAL_MAP[prop]) return { [LOGICAL_MAP[prop]]: clean + suffix };
+  if (VALUE_MAP[prop] && /^(left|right)$/i.test(clean)) {
+    return { [prop]: VALUE_MAP[prop][clean.toLowerCase()] + suffix };
+  }
+  const converted = convertShorthand(prop, clean, important);
+  if (converted) {
+    const out = {};
+    for (const decl of converted.split("; ")) {
+      const i = decl.indexOf(": ");
+      out[decl.slice(0, i)] = decl.slice(i + 2);
+    }
+    return out;
+  }
+  return { [prop]: raw };
 }
 
 function negateLength(token) {
@@ -395,4 +445,5 @@ export default {
   flipCss,
   isLogicalProperty,
   cssDirectionForLocale,
+  convertDeclaration,
 };

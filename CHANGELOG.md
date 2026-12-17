@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0
+
+- `scroll-margin-left/right` and `scroll-padding-left/right` now
+  convert to their logical equivalents (and audit catches them).
+- New `convertDeclaration(property, value)` for CSS-in-JS single
+  declarations, including shorthand expansion.
+- Audit also flags `translate(...)` horizontal offsets, hard-coded
+  `direction: ltr/rtl`, and non-zero shadow horizontal offsets.
+- CLI: `--help` exits 0; `--version` flag added.
+
 ## 1.0.0
 
 - `toLogicalCss`: convert physical properties (margin/padding/border

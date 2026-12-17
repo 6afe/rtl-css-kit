@@ -45,6 +45,7 @@ npm install rtl-css-kit
 import { toLogicalCss, auditRtlCss, flipCss, cssDirectionForLocale }
   from "rtl-css-kit";
 
+const css = ".card { margin-left: 1rem; text-align: left; }";
 toLogicalCss(css);   // physical -> logical (LTR-authored input)
 auditRtlCss(css);    // [{ property, value, suggestion, line }, ...]
 flipCss(css);        // mirror left <-> right for a manual RTL sheet
@@ -63,6 +64,7 @@ Strings, comments and `url(...)` values are never rewritten.
 | `flipCss(css)` | Mirror a stylesheet: property names, keyword values, shorthands, radius corners, `translateX`, shadow offsets, `background-position` % |
 | `isLogicalProperty(prop)` | Whether a property is already logical |
 | `LOGICAL_MAP` | The physical → logical property map |
+| `convertDeclaration(prop, value)` | Convert one CSS-in-JS declaration to logical form |
 | `cssDirectionForLocale(locale)` | `"rtl"` / `"ltr"` via `Intl.Locale` with a language fallback |
 
 Conversion assumes the input was authored for LTR (`left` = inline-start).
@@ -90,3 +92,10 @@ npm test   # node --test, no dependencies to install
 ## License
 
 [MIT](LICENSE)
+
+## What's new in 1.1.0
+
+`scroll-margin-*`/`scroll-padding-*` convert to logical properties,
+`convertDeclaration("margin-left", "1rem")` converts single
+CSS-in-JS declarations, and the audit also flags `translate(...)`
+offsets, hard-coded `direction`, and shadow horizontal offsets.
