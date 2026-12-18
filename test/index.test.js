@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -236,7 +237,7 @@ test("invalid input throws TypeError", () => {
   assert.throws(() => flipCss(undefined), TypeError);
 });
 
-const cli = new URL("../bin/rtl-css-kit.js", import.meta.url).pathname;
+const cli = fileURLToPath(new URL("../bin/rtl-css-kit.js", import.meta.url));
 
 test("CLI convert reads stdin", () => {
   const out = execFileSync("node", [cli, "convert", "-"], {

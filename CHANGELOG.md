@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.3.0
+
+- Fix: `flipCss` no longer swaps `flex-start`/`flex-end` (they are
+  already direction-aware); only bare `start`/`end` are mirrored.
+- Fix: `flipCss` mirrors 4-value shorthands that carry `!important`.
+- Fix: declarations that contain `url()` or a string, such as
+  `background: url(a.png) left top`, are now converted/mirrored as a
+  whole instead of being skipped.
+- `flipCss` also mirrors `cursor` resize directions and
+  `background-position-x` percentages.
+- `toLogicalCss` converts physical property names listed in
+  `transition`, `transition-property` and `will-change`.
+- `auditRtlCss` now also flags the `background` shorthand with
+  left/right, `background-position-x`, `object-position`,
+  `mask-position`, `perspective-origin`, `to left/right` gradients,
+  directional resize cursors, and physical names in
+  `transition`/`will-change`.
+- CLI: `audit` accepts several files and `--json`.
+- Tests: CLI tests now work in folders whose path contains spaces.
+
 ## 1.2.0
 
 - **Renamed:** `rtl-css-kit` is now **ittijah** (اتجاه,

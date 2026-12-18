@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -35,8 +37,8 @@ test("audit catches translate(), direction and shadow offsets", () => {
 });
 
 test("CLI --help exits 0, --version prints", () => {
-  const bin = new URL("../bin/rtl-css-kit.js", import.meta.url).pathname;
+  const bin = fileURLToPath(new URL("../bin/rtl-css-kit.js", import.meta.url));
   execFileSync(process.execPath, [bin, "--help"], { encoding: "utf8" });
   const out = execFileSync(process.execPath, [bin, "--version"], { encoding: "utf8" });
-  assert.equal(out.trim(), "1.2.0");
+  assert.equal(out.trim(), JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
 });

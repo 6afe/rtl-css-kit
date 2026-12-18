@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -86,7 +87,7 @@ test("flipStyle mirrors style objects", () => {
 });
 
 test("CLI tailwind command", () => {
-  const bin = new URL("../bin/rtl-css-kit.js", import.meta.url).pathname;
+  const bin = fileURLToPath(new URL("../bin/rtl-css-kit.js", import.meta.url));
   const out = execFileSync(process.execPath, [bin, "tailwind", "-"],
     { input: "ml-4 text-left md:pr-2\n", encoding: "utf8" });
   assert.equal(out.trim(), "ms-4 text-start md:pe-2");

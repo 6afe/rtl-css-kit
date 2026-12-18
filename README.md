@@ -84,6 +84,7 @@ Conversion assumes the input was authored for LTR (`left` = inline-start).
 ```bash
 npx ittijah convert styles.css > styles.logical.css
 npx ittijah audit styles.css     # exit code 1 when issues are found
+npx ittijah audit --json a.css b.css   # several files, machine-readable
 npx ittijah flip styles.css > styles.rtl.css
 cat styles.css | npx ittijah convert -
 echo "ml-4 text-left" | npx ittijah tailwind -

@@ -84,6 +84,24 @@ function segmentCss(css) {
   return segments;
 }
 
+/**
+ * Run `fn` on the CSS with strings, comments and url(...) swapped for
+ * opaque tokens, then restore them. Unlike transforming each unprotected
+ * segment on its own, a declaration that contains a url() or string
+ * (e.g. `background: url(a.png) left top`) stays in one piece.
+ */
+function withProtected(css, fn) {
+  const saved = [];
+  const masked = segmentCss(css)
+    .map((s) => {
+      if (!s.protected) return s.text;
+      saved.push(s.text);
+      return `\u0001${saved.length - 1}\u0002`;
+    })
+    .join("");
+  return fn(masked).replace(/\u0001(\d+)\u0002/g, (w, i) => saved[Number(i)]);
+}
+
 /** Replace protected content with spaces (keeping newlines/length). */
 function maskCss(css) {
   return segmentCss(css)
@@ -175,6 +193,16 @@ function convertSegment(text) {
     (whole, prop, colon) => `${LOGICAL_MAP[prop.toLowerCase()]}${colon}`,
   );
 
+  // Property names listed in transition / transition-property / will-change
+  result = result.replace(
+    /(?<![-\w.])(transition(?:-property)?|will-change)(\s*:\s*)([^;{}]+)/gi,
+    (whole, prop, colon, value) =>
+      `${prop}${colon}${value.replace(
+        /(?<![-\w.])[a-z-]+(?![-\w])/gi,
+        (name) => LOGICAL_MAP[name.toLowerCase()] ?? name,
+      )}`,
+  );
+
   // Directional keyword values
   for (const [prop, values] of Object.entries(VALUE_MAP)) {
     const pattern = new RegExp(
@@ -198,9 +226,7 @@ function convertSegment(text) {
  *   -> .card { margin-inline-start: 1rem; text-align: start; }
  */
 export function toLogicalCss(cssText) {
-  return segmentCss(assertString(cssText))
-    .map((s) => (s.protected ? s.text : convertSegment(s.text)))
-    .join("");
+  return withProtected(assertString(cssText), convertSegment);
 }
 
 /** True when a property is already a CSS logical property. */
@@ -241,6 +267,35 @@ export function auditRtlCss(cssText) {
       /\b(left|right)\b/i.test(value)
     ) {
       report("Use a logical position or [dir] override; background-position left/right does not flip automatically");
+    } else if (
+      property === "background" &&
+      /(?<![-\w])(left|right)(?![-\w])/i.test(value)
+    ) {
+      report("background shorthand with left/right position does not flip automatically; use a [dir] override");
+    } else if (
+      (property === "background-position-x" ||
+        property === "object-position" ||
+        property === "mask-position" ||
+        property === "-webkit-mask-position" ||
+        property === "perspective-origin") &&
+      /(?<![-\w])(left|right)(?![-\w])/i.test(value)
+    ) {
+      report(`${property} left/right does not flip automatically; use a [dir] override`);
+    } else if (
+      /gradient\(\s*(?:[^()]|\([^()]*\))*?\bto\s+(?:left|right)\b/i.test(value) &&
+      /^(background|background-image|mask|mask-image|border-image|border-image-source|list-style-image)$/.test(property)
+    ) {
+      report("Gradient direction 'to left/right' does not flip automatically; use a [dir] override");
+    } else if (
+      property === "cursor" &&
+      /(?<![-\w])[ns]?[ew]-resize(?![-\w])/i.test(value)
+    ) {
+      report("Directional resize cursor does not flip automatically; check it under [dir=rtl]");
+    } else if (
+      (property === "transition" || property === "transition-property" || property === "will-change") &&
+      /(?<![-\w])(?:left|right)(?![-\w])|(?<![-\w])[a-z-]+-(?:left|right)(?:-[a-z]+)?(?![-\w])/i.test(value)
+    ) {
+      report(`${property} names a physical property; use its logical equivalent`);
     } else if (
       property === "transform-origin" &&
       /\b(left|right)\b/i.test(value)
@@ -313,8 +368,29 @@ function negateLength(token) {
   return token.startsWith("-") ? token.slice(1) : `-${token}`;
 }
 
-function flipValue(property, value) {
+function flipValue(property, rawValue) {
+  const important = /\s*!important\s*$/i.test(rawValue)
+    ? rawValue.match(/\s*!important\s*$/i)[0]
+    : "";
+  const value = important ? rawValue.slice(0, -important.length) : rawValue;
+  return flipValueCore(property, value) + important;
+}
+
+const CURSOR_FLIP = {
+  "e-resize": "w-resize", "w-resize": "e-resize",
+  "ne-resize": "nw-resize", "nw-resize": "ne-resize",
+  "se-resize": "sw-resize", "sw-resize": "se-resize",
+};
+
+function flipValueCore(property, value) {
   let result = value;
+
+  if (property === "cursor") {
+    return result.replace(
+      /(?<![-\w])(?:[ns]?[ew]-resize)(?![-\w])/gi,
+      (name) => CURSOR_FLIP[name.toLowerCase()] ?? name,
+    );
+  }
 
   // 4-value box shorthands: top right bottom left -> top left bottom right
   if (
@@ -342,8 +418,8 @@ function flipValue(property, value) {
     .replace(/\binline-start\b/gi, "\u0000S\u0000")
     .replace(/\binline-end\b/gi, "inline-start")
     .replace(/\u0000S\u0000/g, "inline-end")
-    .replace(/\bstart\b/gi, "\u0000A\u0000")
-    .replace(/\bend\b/gi, "start")
+    .replace(/(?<![-\w])start(?![-\w])/gi, "\u0000A\u0000")
+    .replace(/(?<![-\w])end(?![-\w])/gi, "start")
     .replace(/\u0000A\u0000/g, "end");
 
   // Horizontal translation mirroring
@@ -365,7 +441,7 @@ function flipValue(property, value) {
   }
 
   // background-position percentage mirroring
-  if (property === "background-position") {
+  if (property === "background-position" || property === "background-position-x") {
     result = result.replace(
       /(-?[\d.]+)%/,
       (whole, pct) => `${100 - Number(pct)}%`,
@@ -408,9 +484,7 @@ function flipSegment(text) {
  * Strings, comments and url() values are left untouched.
  */
 export function flipCss(cssText) {
-  return segmentCss(assertString(cssText))
-    .map((s) => (s.protected ? s.text : flipSegment(s.text)))
-    .join("");
+  return withProtected(assertString(cssText), flipSegment);
 }
 
 const RTL_LANGUAGES = new Set([
