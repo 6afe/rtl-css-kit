@@ -15,7 +15,7 @@ const json = rest.includes("--json");
 const files = rest.filter((a) => a !== "--json");
 const file = files[0];
 if (command === "--version" || command === "-v") {
-  console.log("1.3.0");
+  console.log(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
   process.exit(0);
 }
 const COMMANDS = ["convert", "audit", "flip", "tailwind"];

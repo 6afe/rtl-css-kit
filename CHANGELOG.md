@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fix:** CLI `--version`/`-v` now prints the package version and exits 0 (previously rejected, printed help, or reported a stale version); guarded by `test/cli-version.test.*`.
+
 ## 1.3.0
 
 - Fix: `flipCss` no longer swaps `flex-start`/`flex-end` (they are
